@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECOFLEET</title>
+<style>
+  body { margin:0; font:14px system-ui,sans-serif; background:#f4f6f5; color:#1c2421; }
+  header { padding:14px 24px; background:#14503c; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+  h1 { margin:0; font-size:20px; } h2 { margin:0 0 10px; font-size:15px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; padding:16px 24px; }
+  @media (max-width:800px) { main { grid-template-columns:1fr; } }
+  section { background:#fff; border:1px solid #dde3e0; border-radius:8px; padding:14px; margin-bottom:16px; }
+  svg { width:100%; max-height:75vh; }
+  label { display:block; margin-bottom:8px; }
+  select, button { width:100%; padding:8px; font:inherit; box-sizing:border-box; }
+  button { background:#14503c; color:#fff; border:0; border-radius:6px; cursor:pointer; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .num { font-size:22px; font-weight:600; }
+  ul { margin:0; padding-left:18px; }
+  #msg, #modemsg { min-height:18px; margin:8px 0 0; }
+  .grid button { background:#e3e9e6; color:#1c2421; }
+  .grid button.on { background:#14503c; color:#fff; }
+</style>
+</head>
+<body>
+<header><h1>ECOFLEET</h1><span id="conn">menghubungkan...</span></header>
+<main>
+  <section>
+    <h2>Peta arena</h2>
+    <!-- sumbu y dibalik supaya sama dengan frame map -->
+    <svg viewBox="-5 -5 10 10"><g transform="scale(1,-1)">
+      <rect x="-4.75" y="-4.75" width="9.5" height="9.5" fill="#fafbfa" stroke="#333" stroke-width="0.08"/>
+      <g fill="#c5ccc9">
+        <rect x="-4.75" y="2.25" width="8" height="1"/><rect x="-4.75" y="-0.25" width="8" height="1"/>
+        <rect x="-4.75" y="-2.75" width="8" height="1"/><rect x="-4.75" y="-4.75" width="8" height="1"/>
+      </g>
+      <g id="stations"></g>
+      <g id="robot" display="none">
+        <rect x="-0.265" y="-0.226" width="0.53" height="0.452" rx="0.06" fill="#e8772e"/>
+        <path d="M0.22 0 L0 0.13 L0 -0.13 Z" fill="#fff"/>
+      </g>
+    </g></svg>
+  </section>
+  <div>
+    <section>
+      <h2>Mode operasi</h2>
+      <div class="grid">
+        <button type="button" data-mode="ecofleet">ECOFLEET</button>
+        <button type="button" data-mode="baseline">Biasa</button>
+      </div>
+      <p id="modemsg"></p>
+    </section>
+    <section>
+      <h2>Permintaan material</h2>
+      <form id="form">
+        <label>Ambil di <select id="pickup"></select></label>
+        <label>Antar ke <select id="dropoff"></select></label>
+        <label>Prioritas <select id="priority">
+          <option value="0">Normal</option><option value="1">Tinggi</option><option value="2">Mendesak</option>
+        </select></label>
+        <button>Kirim tugas</button>
+      </form>
+      <p id="msg"></p>
+    </section>
+    <section>
+      <h2>Status robot</h2>
+      <p id="state">-</p>
+      <div class="grid">
+        <div><div class="num" id="done">-</div>tugas selesai</div>
+        <div><div class="num" id="failed">-</div>tugas gagal</div>
+        <div><div class="num" id="loaded">-</div>m bermuatan</div>
+        <div><div class="num" id="empty">-</div>m kosong</div>
+      </div>
+      <p>Porsi perjalanan kosong: <b id="ratio">-</b></p>
+    </section>
+    <section><h2>Antrean</h2><ul id="queue"></ul></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const STATE = {IDLE:'Menunggu tugas', TO_PICKUP:'Menuju pengambilan', TO_DROPOFF:'Mengantar muatan', TO_STANDBY:'Kembali ke standby'};
+const PRIO = ['', ' (tinggi)', ' (mendesak)'];
+const label = t => `#${t.id} ${t.pickup} → ${t.dropoff}${PRIO[t.priority] || ''}`;
+let ready = false;
+
+function setup(stations) {
+  for (const [name, [x, y]] of Object.entries(stations)) {
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 0.12); dot.setAttribute('fill', '#14503c');
+    const text = document.createElementNS(NS, 'text');
+    text.setAttribute('transform', `translate(${x},${y + (name === 'standby' ? -0.4 : 0.2)}) scale(1,-1)`);
+    text.setAttribute('font-size', 0.28); text.setAttribute('text-anchor', 'middle');
+    text.textContent = name;
+    $('stations').append(dot, text);
+    if (name !== 'standby') { $('pickup').add(new Option(name)); $('dropoff').add(new Option(name)); }
+  }
+  $('dropoff').selectedIndex = 1;
+  ready = true;
+}
+
+async function refresh() {
+  try {
+    const d = await (await fetch('/api/state')).json();
+    if (!ready) setup(d.stations);
+    const s = d.status, r = d.robot;
+    $('conn').textContent = s ? `strategi: ${s.strategy}` : 'fleet manager belum jalan';
+    for (const button of document.querySelectorAll('[data-mode]'))
+      button.classList.toggle('on', !!s && s.strategy === button.dataset.mode);
+    $('robot').setAttribute('display', r ? 'inline' : 'none');
+    if (r) $('robot').setAttribute('transform', `translate(${r.x},${r.y}) rotate(${r.yaw * 180 / Math.PI})`);
+    $('state').textContent = !s ? '-' : (STATE[s.state] || s.state) + (s.task ? `: ${label(s.task)}` : '') + (r ? '' : ' — posisi robot tidak tersedia');
+    $('done').textContent = s ? s.done : '-';
+    $('failed').textContent = s ? s.failed : '-';
+    $('loaded').textContent = s ? s.loaded_m.toFixed(1) : '-';
+    $('empty').textContent = s ? s.empty_m.toFixed(1) : '-';
+    const total = s ? s.loaded_m + s.empty_m : 0;
+    $('ratio').textContent = total ? `${(100 * s.empty_m / total).toFixed(0)}%` : '-';
+    $('queue').replaceChildren(...(s && s.queue.length ? s.queue.map(label) : ['kosong']).map(text => {
+      const li = document.createElement('li'); li.textContent = text; return li;
+    }));
+  } catch (e) {
+    $('conn').textContent = 'dashboard terputus';
+  }
+  setTimeout(refresh, 500);
+}
+
+for (const button of document.querySelectorAll('[data-mode]')) {
+  button.onclick = async () => {
+    try {
+      const res = await fetch('/api/strategy', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({strategy: button.dataset.mode})});
+      $('modemsg').textContent = res.ok ? 'Mode diganti, angka direset' : 'Ditolak: ' + (await res.json()).error;
+    } catch (err) {
+      $('modemsg').textContent = 'Gagal mengganti mode';
+    }
+  };
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await fetch('/api/task', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({pickup:$('pickup').value, dropoff:$('dropoff').value, priority:Number($('priority').value)})});
+    $('msg').textContent = res.ok ? 'Tugas terkirim' : 'Ditolak: ' + (await res.json()).error;
+  } catch (err) {
+    $('msg').textContent = 'Gagal mengirim';
+  }
+};
+refresh();
+</script>
+</body>
+</html>

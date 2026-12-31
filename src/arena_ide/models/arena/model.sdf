@@ -1,0 +1,196 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <model name="arena">
+    <static>true</static>
+
+    <link name="arena_link">
+      <visual name="arena_visual">
+        <pose>0 0 -0.025 1.57079632679 0 0</pose>
+
+        <geometry>
+          <mesh>
+            <uri>model://arena/meshes/arena.obj</uri>
+            <scale>0.001 0.001 0.001</scale>
+          </mesh>
+        </geometry>
+
+        <material>
+          <ambient>0.75 0.75 0.75 1</ambient>
+          <diffuse>0.75 0.75 0.75 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="floor">
+        <pose>0 0 -0.0125 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>10 10 0.025</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="wall_left">
+        <pose>-4.875 0 1 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>0.25 10 2</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="wall_right">
+        <pose>4.875 0 1 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>0.25 10 2</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="wall_front">
+        <pose>0 4.875 1 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>9.5 0.25 2</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="wall_back">
+        <pose>0 -4.875 1 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>9.5 0.25 2</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="obstacle_1">
+        <pose>-0.75 2.75 0.4 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>8 1 0.8</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="obstacle_2">
+        <pose>-0.75 0.25 0.4 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>8 1 0.8</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="obstacle_3">
+        <pose>-0.75 -2.25 0.4 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>8 1 0.8</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+      <collision name="obstacle_4">
+        <pose>-0.75 -4.25 0.4 0 0 0</pose>
+
+        <geometry>
+          <box>
+            <size>8 1 0.8</size>
+          </box>
+        </geometry>
+
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.8</mu>
+              <mu2>0.8</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+
+    </link>
+  </model>
+</sdf>

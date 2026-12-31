@@ -1,0 +1,113 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
+
+from launch import LaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    SetEnvironmentVariable,
+    TimerAction
+)
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+
+    pkg = get_package_share_directory('arena_ide')
+    launch_dir = os.path.join(pkg, 'launch')
+
+    control = LaunchConfiguration('control')
+
+    # Gazebo
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(launch_dir, 'arena.launch.py')
+        )
+    )
+
+    # LiDAR TF + RViz
+    lidar = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(launch_dir, 'lidar.launch.py')
+        )
+    )
+
+    # SLAM Toolbox
+    slam = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(launch_dir, 'slam.launch.py')
+        )
+    )
+
+    # Custom motion command
+    motion_controller = Node(
+        package='arena_ide',
+        executable='motion_controller.py',
+        name='motion_controller',
+        output='screen',
+        condition=IfCondition(
+            PythonExpression(["'", control, "' == 'motion'"])
+        )
+    )
+
+    # Keyboard controller
+    teleop = Node(
+        package='teleop_twist_keyboard',
+        executable='teleop_twist_keyboard',
+        name='teleop_keyboard',
+        prefix='xterm -e',
+        output='screen',
+        remappings=[
+            ('cmd_vel', '/amr/cmd_vel')
+        ],
+        parameters=[{
+            'speed': 0.15,
+            'turn': 0.4
+        }],
+        condition=IfCondition(
+            PythonExpression(["'", control, "' == 'keyboard'"])
+        )
+    )
+
+    return LaunchDescription([
+
+        DeclareLaunchArgument(
+            'control',
+            default_value='keyboard',
+            choices=['keyboard', 'motion', 'none']
+        ),
+
+        SetEnvironmentVariable(
+            'GAZEBO_IP', '127.0.0.1'
+        ),
+
+        SetEnvironmentVariable(
+            'GAZEBO_MASTER_URI', 'http://127.0.0.1:11345'
+        ),
+
+        SetEnvironmentVariable(
+            'IGN_IP', '127.0.0.1'
+        ),
+
+        gazebo,
+
+        TimerAction(
+            period=3.0,
+            actions=[lidar]
+        ),
+
+        TimerAction(
+            period=5.0,
+            actions=[slam]
+        ),
+
+        TimerAction(
+            period=7.0,
+            actions=[motion_controller, teleop]
+        )
+
+    ])

@@ -1,0 +1,20 @@
+lidar_self_filter:
+  ros__parameters:
+    use_sim_time: true
+
+    filter1:
+      name: robot_body_filter
+      type: laser_filters/LaserScanBoxFilter
+      params:
+        box_frame: base_link
+
+        min_x: -0.265
+        max_x: 0.265
+
+        min_y: -0.226
+        max_y: 0.226
+
+        min_z: -0.02
+        max_z: 0.20
+
+        invert: false

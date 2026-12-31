@@ -1,0 +1,15 @@
+# Koordinat di frame map (x, y). Sesuaikan dengan layout pabrik.
+stations:
+  gudang_a:   [-3.0,  4.0]    # lorong 1
+  assembly_b: [-3.0,  1.5]    # lorong 2
+  gudang_c:   [-3.0, -1.0]    # lorong 3
+  assembly_d: [-3.0, -3.25]   # lorong 4
+  standby:    [-3.0,  4.0]    # sama dengan gudang_a
+
+# x di atas nilai ini = jalur penghubung antar lorong
+connector_x: 3.25
+connector_center_x: 4.0
+
+# ASUMSI, bukan hasil ukur. Ganti dengan data baterai robot asli.
+energy_wh_per_m_empty: 0.010
+energy_wh_per_m_loaded: 0.014
