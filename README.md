@@ -156,3 +156,6 @@ ros2 topic pub --once /amr/command interface_ide/msg/MotionCommand "{data: [1, 1
 | Goal gagal di titik dekat rak | Robot butuh jarak dari rak. Pakai titik di tengah lorong. |
 | Gazebo tidak mau start | Pastikan tidak ada Gazebo lama: `pgrep -af gzserver` |
 | `Package ... not found` | `source ~/inndia_ws/install/setup.bash` |
+=======
+# TIDC-DX
+TMMIN TIDC DX
